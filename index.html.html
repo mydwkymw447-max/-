@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine Design Quiz</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3248;
+    --accent: #6c8aff;
+    --accent2: #a78bfa;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #e8eaf6;
+    --muted: #8b90b4;
+    --correct-bg: #14532d;
+    --correct-border: #22c55e;
+    --wrong-bg: #450a0a;
+    --wrong-border: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    direction: ltr;
+  }
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .logo span { font-weight: 400; opacity: 0.7; -webkit-text-fill-color: #8b90b4; color: #8b90b4; }
+  .score-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .score-badge b { color: var(--green); }
+
+  /* Layout */
+  .container { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+
+  /* Topic pills */
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .topic-btn {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .topic-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .topic-btn.active {
+    background: rgba(108,138,255,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Progress */
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .progress-bar-bg {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* Question card */
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .q-meta {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .q-meta-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+  .q-text {
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 24px;
+    font-weight: 500;
+  }
+
+  /* Choices */
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(108,138,255,0.08);
+  }
+  .choice-btn:disabled { cursor: default; }
+  .choice-letter {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(139,144,180,0.15);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .choice-btn.correct {
+    border-color: var(--correct-border);
+    background: var(--correct-bg);
+    color: #86efac;
+  }
+  .choice-btn.correct .choice-letter { background: rgba(34,197,94,0.3); color: #86efac; }
+  .choice-btn.wrong {
+    border-color: var(--wrong-border);
+    background: var(--wrong-bg);
+    color: #fca5a5;
+  }
+  .choice-btn.wrong .choice-letter { background: rgba(239,68,68,0.3); color: #fca5a5; }
+  .choice-btn.reveal {
+    border-color: var(--correct-border);
+    background: var(--correct-bg);
+    color: #86efac;
+  }
+  .choice-btn.reveal .choice-letter { background: rgba(34,197,94,0.3); color: #86efac; }
+
+  /* Explanation */
+  .expl {
+    display: none;
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 10px;
+    background: rgba(108,138,255,0.07);
+    border-right: 3px solid var(--accent);
+    border-left: none;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #c4c9e8;
+    direction: rtl;
+    text-align: right;
+  }
+  .expl .expl-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .nav-btn {
+    padding: 10px 22px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .q-counter { font-size: 13px; color: var(--muted); }
+
+  /* Results screen */
+  .results {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .results-emoji { font-size: 60px; margin-bottom: 16px; }
+  .results-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+  .results-score {
+    font-size: 48px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .results-sub { color: var(--muted); margin-bottom: 28px; font-size: 15px; }
+  .results-breakdown {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .breakdown-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 100px;
+  }
+  .breakdown-item b { display: block; font-size: 20px; color: var(--text); margin-bottom: 2px; }
+  .restart-btn {
+    padding: 12px 32px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .restart-btn:hover { opacity: 0.85; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 12px;
+    color: #3d4166;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+
+  @media (max-width: 500px) {
+    .q-card { padding: 18px; }
+    .q-text { font-size: 15px; }
+    .choice-btn { font-size: 13px; padding: 12px 14px; }
+    .logo { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Machine Design <span>Quiz</span></div>
+  <div class="score-badge">Score: <b id="hdr-score">0</b> / <span id="hdr-total">0</span></div>
+</header>
+
+<div class="container">
+  <div class="topics" id="topics"></div>
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span id="prog-label">Question 1</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div id="quiz-area">
+    <div class="q-card" id="q-card">
+      <div class="q-meta"><span class="q-meta-dot"></span><span id="q-topic-label">Stress & Strain</span></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="choices" id="choices"></div>
+      <div class="expl" id="expl">
+        <div class="expl-label">💡 الشرح</div>
+        <div id="expl-text"></div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn" id="prev-btn" onclick="prev()" disabled>← Prev</button>
+      <span class="q-counter" id="q-counter">1 / 1</span>
+      <button class="nav-btn" id="next-btn" onclick="next()">Next →</button>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-emoji" id="res-emoji">🎉</div>
+    <div class="results-title" id="res-title">Quiz Complete!</div>
+    <div class="results-score" id="res-score">0%</div>
+    <div class="results-sub" id="res-sub"></div>
+    <div class="results-breakdown" id="res-breakdown"></div>
+    <button class="restart-btn" onclick="restart()">Try Again ↺</button>
+  </div>
+</div>
+
+<footer>Machine Design · El-Minia University · Prof. Dr. Mohamed Omar Mousa</footer>
+
+<script>
+const topics = {
+  "Stress & Strain": [
+    { q: "The design process consists of two main parts. Which of the following is correct?", c: ["Calculation of load & constructing the element","Calculation of dimension & constructing the element","Material selection & load calculation","Safety factor & dimension"], a: 1, e: "عملية التصميم جزئين: حساب الأبعاد (Calculation of Dimension) + بناء العنصر (Constructing the element). المعادلة الأساسية σ = F/A بتربط الأبعاد بالتحميل والإجهاد." },
+    { q: "Normal stress due to axial (normal) force is:", c: ["σ = M×y / I","σ = ±F / A","τ = F / A","σ = T×r / J"], a: 1, e: "الإجهاد العادي σₙ = ±F/A. علامة + للشد (Tensile) وعلامة − للضغط (Compressive). A = المساحة المقطعية." },
+    { q: "Bending stress at a point in a cross-section is calculated as:", c: ["τ_b = F/A","σ_b = Mbx × Y / Ix","σ_b = T × r / J","τ = VQ / Ib"], a: 1, e: "إجهاد الانحناء σ_b = Mbx × Y / Ix. Y = المسافة من المحور المحايد للنقطة. Ix = عزم القصور الذاتي. أقصى إجهاد عند Y = D/2." },
+    { q: "Which type of load generates SHEAR stress (τ)?", c: ["Normal force only","Bending moment only","Shear force and twisting moment","Thermal load"], a: 2, e: "قوة القص (Shear force) وعزم اللي (Twisting moment) بيولدوا إجهاد قص τ. بينما القوة العادية والانحناء بيولدوا إجهاد عادي σ." },
+    { q: "Shear stress due to torsion (twisting moment) is:", c: ["τ = F/A","τ = Mbx/Ix","τ = Mt × r / J","τ = VQ/Ib"], a: 2, e: "إجهاد القص بسبب اللي: τ = Mt × r / J. حيث Mt = عزم اللي، r = نصف القطر، J = العزم القطبي للقصور الذاتي." },
+    { q: "For a solid circular cross-section, the polar moment of inertia J equals:", c: ["πD⁴/32","πD⁴/64","πD³/16","πD²/4"], a: 0, e: "J = πD⁴/32 للمقطع الدائري الصلب. ملحوظة مهمة: Ix = πD⁴/64 = J/2." },
+    { q: "In σ_b = Mbx × Y / Ix, 'Y' represents:", c: ["The member length","Distance from neutral axis to the point","The cross-section area","The applied load"], a: 1, e: "Y = المسافة من المحور المحايد (Neutral Axis) للنقطة المطلوب حساب الإجهاد عندها. لحساب σ_max نأخذ Y = D/2 (أقصى بُعد)." },
+    { q: "Mechanical loads include:", c: ["Normal force, shear force, bending moment, twisting moment","Normal force and thermal load only","Bending and thermal loads","Twisting and pressure loads only"], a: 0, e: "الأحمال الميكانيكية 4 أنواع: Normal force + Shear force + Bending moment + Twisting moment. الحمل الحراري نوع منفصل." },
+    { q: "For a circular shaft, moment of inertia Ix about the x-axis equals:", c: ["πD⁴/32","πD⁴/64","πD³/32","πD²/4"], a: 1, e: "Ix = πD⁴/64. وتذكر دائماً J = 2Ix = πD⁴/32. وA = πD²/4." },
+    { q: "If a member is under tensile force F and cross-sectional area A, the factor of safety is:", c: ["n = σ / Sy","n = Sy / σ","n = F × A / Sy","n = A / F"], a: 1, e: "معامل الأمان n = Sy / σ_actual. حيث Sy = حد الخضوع ومقاومة المادة. يجب أن n > 1 دائماً." },
+  ],
+  "Fatigue": [
+    { q: "Fatigue failure occurs when a part is subjected to:", c: ["A single large static load","Repeated cyclic loading below the ultimate stress","Impact loading once","Constant temperature change"], a: 1, e: "إجهاد التعب (Fatigue) بيحصل بسبب أحمال متكررة حتى لو قيمتها أقل من حد الكسر الاستاتيكي. الكسر بيحصل فجأة بدون تشوه مسبق." },
+    { q: "The endurance limit (Se) represents:", c: ["Maximum stress before plastic deformation","Stress below which the material can withstand infinite cycles","The ultimate tensile strength","The yield strength"], a: 1, e: "حد التحمل Se = أقصى إجهاد متكرر تتحمله المادة لعدد لا نهائي من الدورات بدون كسر. بيساوي تقريباً 0.5 Sut للفولاذ." },
+    { q: "A stress cycle with σ_max = +200 MPa and σ_min = -200 MPa is called:", c: ["Repeated stress (pulsating)","Fully reversed stress","Static stress","Impact stress"], a: 1, e: "لما σ_max = -σ_min يبقى Fully Reversed Stress ومتوسط الإجهاد = 0. ده أشد أنواع الإجهاد المتكرر على المواد." },
+    { q: "The mean stress (σ_m) in a fatigue cycle is:", c: ["σ_max - σ_min","(σ_max + σ_min) / 2","(σ_max - σ_min) / 2","σ_max × σ_min"], a: 1, e: "متوسط الإجهاد σ_m = (σ_max + σ_min) / 2. وسعة الإجهاد σ_a = (σ_max - σ_min) / 2. وσ_max = σ_m + σ_a." },
+    { q: "The actual endurance limit Se' (corrected) equals:", c: ["Se' = Sut","Se' = ka×kb×kc×kd×ke × Se","Se' = Se / safety factor","Se' = 0.5 × Sut × n"], a: 1, e: "Se' = ka × kb × kc × kd × ke × Se. المعاملات: ka=سطح، kb=حجم، kc=تحميل، kd=درجة حرارة، ke=موثوقية." },
+    { q: "The Goodman fatigue criterion states:", c: ["σ_a/Se + σ_m/Sut = 1","σ_a/Sut + σ_m/Se = 1","σ_a + σ_m = Se","σ_a × σ_m = Se × Sut"], a: 0, e: "معيار Goodman: σ_a/Se + σ_m/Sut = 1. خط مستقيم يصل Se على محور σ_a بـ Sut على محور σ_m. الأكثر استخداماً في التصميم." },
+    { q: "Stress concentration factor Kt is caused by:", c: ["Uniform cross-section","Geometric discontinuities (holes, fillets, notches)","Smooth loading","Thermal expansion"], a: 1, e: "معامل تركيز الإجهاد Kt بيسببه التغيرات المفاجئة في الشكل الهندسي. σ_actual = Kt × σ_nominal. قيمته دائماً > 1." },
+    { q: "For the Goodman line, at zero mean stress (σ_m = 0), the alternating stress limit is:", c: ["Sut","Sy","Se","Sf"], a: 2, e: "عند σ_m = 0 (fully reversed loading)، الحد الأقصى لـ σ_a هو حد التحمل Se. ده نقطة تقاطع خط Goodman مع محور σ_a." },
+    { q: "The stress amplitude σ_a in a fatigue cycle is:", c: ["σ_max","(σ_max + σ_min)/2","(σ_max - σ_min)/2","σ_max - σ_m"], a: 2, e: "سعة الإجهاد σ_a = (σ_max - σ_min)/2. هي نصف مدى الإجهاد (stress range). وσ_a = σ_max - σ_m." },
+    { q: "Which factor affects endurance limit due to manufacturing process?", c: ["Size factor kb","Reliability factor ke","Surface finish factor ka","Load factor kc"], a: 2, e: "عامل السطح ka يعكس تأثير عملية التصنيع (تشغيل، طحن، لحام...) على حد التحمل. السطح الأخشن يقلل ka وبالتالي يقلل Se'." },
+  ],
+  "Shafts & Keys": [
+    { q: "For a shaft under combined bending and torsion, the von Mises equivalent stress is:", c: ["σ_eq = σ + τ","σ_eq = √(σ² + 3τ²)","σ_eq = √(σ² + τ²)","σ_eq = σ × τ"], a: 1, e: "نظرية Distortion Energy (von Mises): σ_eq = √(σ_b² + 3τ²). ده أدق معيار للمواد المطيلة. الإجهاد المكافئ لازم يقل عن Sy/n." },
+    { q: "A key is used between shaft and hub to:", c: ["Prevent axial movement","Transmit torque and prevent relative rotation","Increase shaft diameter","Reduce bending stress"], a: 1, e: "المفتاح (Key) يمنع الدوران النسبي بين العمود والتركيب ويعمل على نقل العزم (Torque) بينهم. بيتعرض لقص وسحق (crushing)." },
+    { q: "For a square key, width W in terms of shaft diameter D is:", c: ["W = D/2","W = D/4","W = D/3","W = D/8"], a: 1, e: "للمفتاح المربع: W = H = D/4. يعني لعمود قطره 40mm، المفتاح 10×10mm. ده الأبعاد القياسية." },
+    { q: "Shear stress in a key of width W, length L, under torque T (shaft radius r) is:", c: ["τ = T / (W×L×r)","τ = 2T / (W×L×D)","τ = T × r / J","τ = T / (L×W²)"], a: 1, e: "قوة القص على المفتاح F = T/r = 2T/D. إجهاد القص τ = F/(W×L) = 2T/(D×W×L). هنا r = D/2 نصف قطر العمود." },
+    { q: "Critical (whirling) speed of a shaft should be:", c: ["Equal to operating speed","Lower than operating speed","Much higher than operating speed","Equal to natural frequency of vibration"], a: 2, e: "السرعة الحرجة Nc لازم تكون أعلى بكتير من سرعة التشغيل (عادةً Nc > 2 × N_operating) لتجنب الرنين والتدمير." },
+    { q: "For a solid shaft under pure torsion, the maximum shear stress τ_max at the surface is:", c: ["τ = 16T / πD³","τ = 32T / πD³","τ = T / (πD²)","τ = 8T / πD³"], a: 0, e: "τ_max = Mt×r/J = Mt×(D/2)/(πD⁴/32) = 16Mt/πD³. ده عند السطح الخارجي حيث r = D/2 وده أقصى نقطة إجهاد." },
+    { q: "The ASME elliptic failure criterion for shafts combines:", c: ["Bending and normal force","Torsion and temperature","Bending (σ_b) and torsion (τ) using (σ_b/Se)² + (τ/Ssy)² = 1","Only static loads"], a: 2, e: "معيار ASME القهلوجي: (σ_b/Se)² + (τ/Ssy)² = 1. حيث Ssy = 0.577 Sy. يستخدم لتصميم الأعمدة تحت إجهاد تعب." },
+    { q: "Crushing (bearing) stress in a key is:", c: ["σ_c = 2T / (D × H/2 × L)","σ_c = T / (W × L × D)","σ_c = W × L × D / T","σ_c = 4T / (D × H × L)"], a: 3, e: "إجهاد السحق σ_c = F / (H/2 × L) = (2T/D) / (H/2 × L) = 4T/(D×H×L). السحق على نصف ارتفاع المفتاح فقط." },
+  ],
+  "Bearings": [
+    { q: "Rolling contact bearings have lower starting friction than sliding bearings because:", c: ["They are lubricated","Rolling friction < sliding friction","They have larger contact area","They are made of harder material"], a: 1, e: "احتكاك الدحرجة (Rolling) أقل بكتير من احتكاك الانزلاق (Sliding). ده اللي بيخلي المحامل الدوارة أكفأ وتوليد حرارة أقل." },
+    { q: "The basic dynamic load rating C of a bearing is:", c: ["Maximum static load","Load giving 90% survival for 10⁶ revolutions","Average operating load","Load at zero speed"], a: 1, e: "C = الحمل الديناميكي الأساسي = الحمل اللي 90% من المحامل تتحمله لمليون لفة (10⁶ rev) قبل ظهور علامات التعب." },
+    { q: "The bearing life equation L10 (in millions of revolutions) is:", c: ["L10 = (C/P)^p","L10 = C/P × 10⁶","L10 = (P/C)^3","L10 = C × P"], a: 0, e: "L10 = (C/P)^p بالمليون دورة. p = 3 للمحامل الكروية (ball) و p = 10/3 للمحامل الأسطوانية (roller). C=capacity, P=equivalent load." },
+    { q: "A deep groove ball bearing can support:", c: ["Radial loads only","Axial loads only","Both radial and axial loads","Moment loads only"], a: 2, e: "محمل الكرات ذو الأخدود العميق (Deep Groove Ball Bearing) يتحمل أحمال شعاعية (Radial) ومحورية (Axial) معاً. الأكثر شيوعاً." },
+    { q: "Equivalent dynamic load P for radial load Fr and axial load Fa is:", c: ["P = Fr + Fa","P = X×Fr + Y×Fa","P = Fr × Fa","P = max(Fr, Fa)"], a: 1, e: "P = X × Fr + Y × Fa. X = معامل الحمل الشعاعي، Y = معامل الحمل المحوري. تُؤخذ من جداول الكتالوج حسب نسبة Fa/C0." },
+    { q: "Life of a bearing in hours Lh, given L10 (millions rev) and speed N (rpm) is:", c: ["Lh = L10 × 10⁶ / (60N)","Lh = L10 / (60N)","Lh = L10 × 60N","Lh = 60N / L10"], a: 0, e: "Lh = L10 × 10⁶ / (60 × N). تحويل من ملايين دورة لساعات تشغيل. مثلاً L10=50 عند 1000rpm → Lh = 50×10⁶/60000 = 833 ساعة." },
+    { q: "Static load rating C0 is used when:", c: ["Speed is very high","The bearing is stationary or very slowly rotating","Operating temperature is high","Lubrication is poor"], a: 1, e: "تحميل الثبات C0 يُستخدم لما المحمل واقف أو بيدور ببطء شديد، لتجنب التشوه الدائم في مسارات التدحرج." },
+    { q: "Angular contact ball bearings are best for:", c: ["Pure radial loads","Pure axial loads","Combined radial and large axial loads","Moment loading"], a: 2, e: "محامل الكرات ذات التماس الزاوي (Angular Contact) مصممة للتعامل مع أحمال شعاعية وأحمال محورية كبيرة في نفس الوقت." },
+  ],
+  "Bolts & Screws": [
+    { q: "Proof strength Sp of a bolt is:", c: ["Ultimate tensile strength Sut","Stress without permanent deformation","Yield strength / safety factor","Fatigue strength"], a: 1, e: "مقاومة الإثبات Sp = أقصى إجهاد البرغي يتحمله بدون أي تشوه دائم. عادةً Sp ≈ 0.85 Sy. يُستخدم لحساب الشد المسبق." },
+    { q: "The purpose of preload (initial tension Fi) in a bolted joint is:", c: ["Reduce bolt stiffness","Keep joint tight and resist separation under load","Increase bolt length","Reduce number of bolts"], a: 1, e: "الشد المسبق Fi يضغط الأجزاء ببعض ويضمن عدم فتح الوصلة تحت الأحمال الخارجية، ويحسن مقاومة التعب بشكل كبير." },
+    { q: "In a bolted joint, bolt stiffness kb and member stiffness km determine:", c: ["Required tightening torque","Load sharing between bolt and members","Thread pitch","Bolt grade"], a: 1, e: "الحمل الإضافي على البرغي = C×P حيث C = kb/(kb+km) = معامل الصلابة. وانخفاض الضغط على الوصلة = (1-C)×P." },
+    { q: "Bolt grade 8.8 means:", c: ["Sut=800 MPa, Sy=640 MPa","Sut=88 MPa, Sy=80 MPa","Sut=880 MPa, Sy=800 MPa","Sut=80 MPa, Sy=64 MPa"], a: 0, e: "درجة 8.8: الرقم الأول × 100 = Sut (MPa)، الرقم الثاني × الرقم الأول × 10 = Sy. إذن: Sut=800MPa و Sy=0.8×800=640MPa." },
+    { q: "The tensile stress area At of a bolt thread is based on:", c: ["Outer (major) diameter","Root (minor) diameter","Average of pitch and minor diameters","Pitch diameter only"], a: 2, e: "At = π/4 × ((d2+d3)/2)² تقريباً. حيث d2=قطر الخيط وd3=القطر الجذري. دي المساحة الفعلية اللي بتتحمل الشد." },
+    { q: "Recommended preload Fi for reusable bolted joints (not permanent) is:", c: ["Fi = 0.9 Sp At","Fi = 0.75 Sp At","Fi = Sp At","Fi = 0.5 Sy At"], a: 1, e: "للوصلات القابلة للتفكيك: Fi = 0.75 × Sp × At. للوصلات الدائمة: Fi = 0.9 × Sp × At. Sp = proof strength, At = tensile stress area." },
+    { q: "Power screws convert:", c: ["Rotary motion to linear motion","Linear motion to rotary motion","Both A and B","Axial load to shear"], a: 0, e: "البراغي القوة (Power screws) بتحوّل الحركة الدورانية لحركة خطية. تُستخدم في الرافعات المسمارية والمخارط وضواغط البراغي." },
+    { q: "Self-locking condition in a power screw occurs when:", c: ["Lead angle > friction angle","Friction angle > lead angle","Lead = pitch","Thread angle = 30°"], a: 1, e: "القفل الذاتي Self-locking يحصل لما زاوية الاحتكاك (φ) > زاوية الارتفاع (λ). يعني البرغي مش هيتحرك لوحده تحت الحمل." },
+  ],
+  "Springs": [
+    { q: "Spring rate (stiffness) k is defined as:", c: ["k = δ/F (deflection per unit force)","k = F/δ (force per unit deflection)","k = Energy stored","k = Stress / Load"], a: 1, e: "صلابة الزنبرك k = F/δ بالـ N/mm. كل ما k كبير، الزنبرك أصلب ومحتاج قوة أكبر لنفس الانحناء." },
+    { q: "The Wahl correction factor KW accounts for:", c: ["End conditions","Curvature effect + direct shear","Material fatigue","Temperature effect"], a: 1, e: "معامل Wahl: KW = (4C-1)/(4C-4) + 0.615/C. بيصحح لتأثير الانحناء (Curvature) والقص المباشر (Direct shear). دايماً KW > 1." },
+    { q: "Stiffness k of a helical spring with n active coils, wire diameter d, coil diameter D, shear modulus G:", c: ["k = Gd⁴/(8D³n)","k = Gd/(8D³n)","k = Ed⁴/(8D³n)","k = Gd⁴/(8Dn)"], a: 0, e: "k = Gd⁴/(8D³n). معادلة أساسية جداً! G=معامل القص، d=قطر السلك، D=قطر اللفة، n=عدد اللفات الفعالة." },
+    { q: "Spring index C is defined as:", c: ["C = n/D","C = D/d (coil diameter / wire diameter)","C = k/F","C = d/D"], a: 1, e: "مؤشر الزنبرك C = D/d. القيم المثلى بين 4 و 12. C<4 صعب تصنيع. C>12 بيفقد الاستقرار وبيُكنش (buckling)." },
+    { q: "Surge in helical springs refers to:", c: ["Static overload failure","Spring resonance (natural frequency of coils)","Buckling of spring","Corrosion fatigue"], a: 1, e: "Surge = رنين الزنبرك نفسه. بيحصل لما تردد التشغيل يقترب من تردده الطبيعي. الحل: تصميم بتردد طبيعي عالٍ (> 15-20x تردد التشغيل)." },
+    { q: "For springs in parallel (same deflection), equivalent stiffness is:", c: ["keq = k1 + k2","keq = (k1 × k2)/(k1 + k2)","keq = k1 - k2","keq = k1 / k2"], a: 0, e: "الزنبركات المتوازية: keq = k1 + k2 + ... (الصلابات بتتجمع). الزنبركات المتسلسلة: 1/keq = 1/k1 + 1/k2 + ..." },
+    { q: "Maximum shear stress in a helical spring wire under load F is:", c: ["τ = KW × 8FD / (πd³)","τ = 16FD / (πd³)","τ = KW × 4F / (πd²)","τ = 8FD / (πd⁴)"], a: 0, e: "τ_max = KW × 8FD/(πd³). حيث KW = معامل Wahl، F = الحمل، D = قطر اللفة، d = قطر السلك." },
+    { q: "For a compression spring, buckling occurs when:", c: ["Free length / mean diameter > 4","Active coils < 3","Load exceeds yield strength","Spring index C < 4"], a: 0, e: "الانكماش (Buckling) يحصل لما نسبة الطول الحر للقطر Lf/D > 4 تقريباً. الحل: استخدام دليل (guide rod) أو تقصير الزنبرك." },
+  ],
+  "Gears": [
+    { q: "Module m of a gear is:", c: ["m = D × N","m = D / N (pitch diameter / no. of teeth)","m = N / D","m = π × D"], a: 1, e: "المعامل m = D/N بالـ mm. الأسنان اللي بتتشابك لازم نفس المعامل. m يحدد حجم السن، كلما زاد m كلما زاد حجم السن." },
+    { q: "Velocity ratio i for a gear pair (N1 = driver teeth, N2 = driven teeth):", c: ["i = N1/N2 = ω1/ω2","i = N2/N1","i = N1+N2","i = N1×N2"], a: 0, e: "نسبة السرعة i = N1/N2 = ω2/ω1 (= سرعة المُحرَّك/سرعة المُحرِّك). إذا N1<N2 يكون تخفيض سرعة (speed reduction)." },
+    { q: "Standard pressure angle in spur gears is:", c: ["15°","20°","25°","30°"], a: 1, e: "زاوية الضغط القياسية = 20°. تستخدم أحياناً 14.5° (قديمة) أو 25° (أسنان قوية). زاوية الضغط تؤثر على قوة القطع وعدد الأسنان الأدنى." },
+    { q: "Interference in gears is caused by:", c: ["Excessive lubrication","Pinion having too few teeth causing undercutting","High operating speed","Incorrect module"], a: 1, e: "التدخل (Interference) يحصل لما عدد أسنان البنيون أقل من الحد الأدنى Nmin = 2k/sin²φ، فبيحصل قطع في أصل السن (Undercutting)." },
+    { q: "Lewis bending stress equation for a gear tooth is:", c: ["σ = Wt/(F×m×Y)","σ = Wt×m/(F×Y)","σ = Wt×Y/(F×m)","σ = F×m×Y/Wt"], a: 0, e: "معادلة Lewis: σ = Wt/(F×m×Y). Wt=القوة المماسية (N)، F=عرض الوجه (mm)، m=المعامل، Y=عامل شكل Lewis (من جداول)." },
+    { q: "Center distance 'a' between two meshing gears with modules m, teeth N1 and N2:", c: ["a = m(N1+N2)","a = m(N1+N2)/2","a = m(N1-N2)/2","a = m×N1×N2"], a: 1, e: "المسافة المركزية a = m(N1+N2)/2 = (D1+D2)/2. حيث D=m×N قطر الدائرة الأساسية لكل تروس." },
+    { q: "The tangential force Wt on a gear tooth, given transmitted power P (W) and pitch line velocity V (m/s):", c: ["Wt = P × V","Wt = P / V","Wt = V / P","Wt = P² / V"], a: 1, e: "القدرة P = Wt × V، إذن Wt = P/V. وV = π×D×N/60 بالـ m/s. دي أهم معادلة في حساب أحمال التروس." },
+    { q: "Helical gears compared to spur gears:", c: ["Are noisier and less efficient","Run smoother and quieter but produce axial thrust","Can only transmit motion at 90°","Have lower load capacity"], a: 1, e: "التروس الحلزونية (Helical) أهدأ وأسلس من المستقيمة (Spur) لأن الأسنان بتتشابك بالتدريج. العيب: بتولّد قوة محورية (Axial thrust)." },
+  ],
+};
+
+let activeTopic = Object.keys(topics)[0];
+let qIndex = 0;
+let answered = false;
+let score = 0;
+let totalAnswered = 0;
+let topicScores = {};
+Object.keys(topics).forEach(t => topicScores[t] = {s:0,t:0});
+
+function renderTopics() {
+  const el = document.getElementById('topics');
+  el.innerHTML = '';
+  Object.keys(topics).forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'topic-btn' + (t === activeTopic ? ' active' : '');
+    b.textContent = t;
+    b.onclick = () => { activeTopic = t; qIndex = 0; answered = false; renderAll(); };
+    el.appendChild(b);
+  });
+}
+
+function renderQ() {
+  const qs = topics[activeTopic];
+  const q = qs[qIndex];
+  answered = false;
+
+  document.getElementById('q-topic-label').textContent = activeTopic;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('expl').style.display = 'none';
+  document.getElementById('expl-text').textContent = q.e;
+
+  const letters = ['A','B','C','D'];
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  q.c.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="choice-letter">${letters[i]}</span><span>${c}</span>`;
+    btn.onclick = () => answerQ(i);
+    choicesEl.appendChild(btn);
+  });
+
+  const pct = Math.round(qIndex / qs.length * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `Question ${qIndex+1} of ${qs.length}`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('q-counter').textContent = `${qIndex+1} / ${qs.length}`;
+  document.getElementById('prev-btn').disabled = qIndex === 0;
+  document.getElementById('next-btn').textContent = qIndex === qs.length-1 ? 'Finish ✓' : 'Next →';
+}
+
+function answerQ(i) {
+  if (answered) return;
+  answered = true;
+  const q = topics[activeTopic][qIndex];
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(b => b.onclick = null);
+  if (i === q.a) {
+    btns[i].className = 'choice-btn correct';
+    score++; totalAnswered++;
+    topicScores[activeTopic].s++;
+    topicScores[activeTopic].t++;
+  } else {
+    btns[i].className = 'choice-btn wrong';
+    btns[q.a].className = 'choice-btn reveal';
+    totalAnswered++;
+    topicScores[activeTopic].t++;
+  }
+  document.getElementById('expl').style.display = 'block';
+  document.getElementById('hdr-score').textContent = score;
+  document.getElementById('hdr-total').textContent = totalAnswered;
+}
+
+function next() {
+  const qs = topics[activeTopic];
+  if (qIndex < qs.length-1) { qIndex++; renderQ(); }
+  else { showResults(); }
+}
+
+function prev() {
+  if (qIndex > 0) { qIndex--; renderQ(); answered = false; }
+}
+
+function showResults() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+  const pct = totalAnswered > 0 ? Math.round(score/totalAnswered*100) : 0;
+  document.getElementById('res-score').textContent = pct + '%';
+  let emoji = '😅', title = 'Keep studying!';
+  if (pct >= 90) { emoji = '🏆'; title = 'Excellent! You got this!'; }
+  else if (pct >= 75) { emoji = '🎉'; title = 'Great job!'; }
+  else if (pct >= 60) { emoji = '👍'; title = 'Good effort!'; }
+  document.getElementById('res-emoji').textContent = emoji;
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent = `${score} correct out of ${totalAnswered} questions answered`;
+  const bd = document.getElementById('res-breakdown');
+  bd.innerHTML = '';
+  Object.keys(topicScores).forEach(t => {
+    const ts = topicScores[t];
+    if (ts.t > 0) {
+      const d = document.createElement('div');
+      d.className = 'breakdown-item';
+      d.innerHTML = `<b>${ts.s}/${ts.t}</b>${t}`;
+      bd.appendChild(d);
+    }
+  });
+}
+
+function restart() {
+  score = 0; totalAnswered = 0; qIndex = 0; answered = false;
+  Object.keys(topicScores).forEach(t => topicScores[t] = {s:0,t:0});
+  activeTopic = Object.keys(topics)[0];
+  document.getElementById('hdr-score').textContent = 0;
+  document.getElementById('hdr-total').textContent = 0;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  renderAll();
+}
+
+function renderAll() {
+  renderTopics();
+  renderQ();
+}
+
+renderAll();
+</script>
+</body>
+</html>
